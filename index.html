@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>Thali calorie tracker</title>
+<meta name="claude:search" content="A calorie tracker with a daily target and a food log. You enter your body details, tap common Indian foods or add your own, and see the calories left in a round plate-like ring.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffd6f3;--bg2:#cfe4ff;--card:#fff;--ink:#35165c;--mute:#654a86;--leaf:#c6208f;--over:#b8430f;--line:#8a5cd6;--btn:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#2a0b4a;--bg2:#0b1f4d;--card:#1d0d38;--ink:#ffe9fb;--mute:#d3b8ee;--leaf:#ff6fd0;--over:#ffac66;--line:#b08cff;--btn:#1d0d38}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(160deg,var(--bg),var(--bg2));color:var(--ink);font:500 16px/1.4 Quicksand,system-ui,sans-serif}
+main{max-width:28rem;margin:auto;padding:16px}
+h1,h2,#left{font-family:"Bagel Fat One",cursive;font-weight:400}
+h1{font-size:1.6rem;text-align:center;margin:0;padding:12px;border:2px solid var(--line);border-radius:20px;background:var(--card);box-shadow:5px 5px 0 var(--line)}
+h2{font-size:1.25rem;margin:24px 0 10px}h2::before{content:"✦ ";color:var(--leaf)}
+#ring{width:230px;height:230px;margin:22px auto;border-radius:50%;display:grid;place-items:center;border:3px solid var(--line);box-shadow:0 0 30px var(--leaf)}
+#ring div{width:180px;height:180px;border-radius:50%;background:var(--card);display:grid;place-content:center;text-align:center}
+#left{font-size:3.2rem;line-height:1.1;color:var(--leaf)}small,p{color:var(--mute)}
+input,select,button{font:inherit;color:var(--ink);background:var(--btn);border:2px solid var(--line);border-radius:16px;padding:9px 12px;min-width:0;width:100%}
+button{cursor:pointer;box-shadow:3px 3px 0 var(--line)}button:active{transform:translate(3px,3px);box-shadow:none}
+button.go{background:var(--leaf);color:var(--card);font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{font-size:.85rem}
+ul{list-style:none;padding:0}li{display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--card);border:2px dashed var(--line);border-radius:14px;padding:6px 10px;margin-bottom:8px}li button{width:auto;padding:2px 10px}
+summary{cursor:pointer;margin-top:20px;font-weight:700}
+</style></head><body><main>
+<h1>💿 thali.exe 🦋</h1>
+<div id="ring"><div><span id="left"></span><span id="word"></span><small id="sum"></small></div></div>
+<h2>🥭 Add food</h2>
+<div class="grid" id="foods"></div>
+<form id="custom" class="grid" style="margin-top:8px">
+<input id="name" placeholder="Other food" aria-label="Food name" required>
+<input id="kcal" type="number" min="1" max="3000" placeholder="Kilocalories" aria-label="Kilocalories" required>
+<button class="go" style="grid-column:span 2">Add food</button></form>
+<h2>🎀 Eaten today</h2><ul id="log"></ul>
+<details open><summary>Your details and daily target</summary>
+<div class="grid" style="margin-top:8px">
+<label>Weight (kilograms)<input id="w" type="number"></label>
+<label>Height (centimetres)<input id="h" type="number"></label>
+<label>Age (years)<input id="a" type="number"></label>
+<label>Sex<select id="s"><option value="f">Female</option><option value="m">Male</option></select></label></div>
+<p id="how"></p></details>
+<p><small>Food values are rough estimates per serving. Recipes and oil change them a lot.</small></p>
+</main><script>
+const F=[["Roti, 1",100],["Cooked rice, 1 bowl",200],["Dal, 1 bowl",150],["Vegetable sabzi, 1 bowl",150],["Curd, 1 bowl",100],["Milk tea, 1 cup",90],["Poha, 1 plate",250],["Thepla, 1",130],["Dhokla, 3 pieces",160],["Banana, 1",105],["Boiled egg, 1",75],["Paneer, 100 grams",290]];
+const $=i=>document.getElementById(i),d=new Date(),day=[d.getFullYear(),d.getMonth()+1,d.getDate()].join("-");
+let S={p:{},days:{}};try{S=JSON.parse(localStorage.getItem("thali"))||S}catch(e){}
+const save=()=>{try{localStorage.setItem("thali",JSON.stringify(S))}catch(e){}};
+["w","h","a","s"].forEach(k=>{if(S.p[k])$(k).value=S.p[k];$(k).oninput=()=>{S.p[k]=$(k).value;save();draw()}});
+function add(n,c){(S.days[day]=S.days[day]||[]).push([n,c]);save();draw()}
+F.forEach(([n,c])=>{const b=document.createElement("button");b.textContent=n+" ("+c+")";b.onclick=()=>add(n,c);$("foods").append(b)});
+$("custom").onsubmit=e=>{e.preventDefault();add($("name").value,+$("kcal").value);e.target.reset()};
+function draw(){
+const w=+$("w").value,h=+$("h").value,a=+$("a").value,f=$("s").value=="f",L=S.days[day]||[];
+const ok=w>=30&&h>=120&&a>=18;
+const m=(10*w+6.25*h-5*a+(f?-161:5))*1.375;
+const healthy=w/(h/100)**2>18.5;
+const t=ok?Math.round(Math.max(healthy?m-825:m,f?1200:1500)/10)*10:0;
+const eaten=L.reduce((x,y)=>x+y[1],0),r=t-eaten;
+$("left").textContent=ok?Math.abs(r):"–";
+$("word").textContent=!ok?"Check your details":r<0?"kilocalories over":"kilocalories left";
+$("sum").textContent=eaten+" eaten of "+t;
+$("ring").style.background=`conic-gradient(var(--${r<0?"over":"leaf"}) ${t?Math.min(eaten/t,1)*360:0}deg,var(--line) 0)`;
+$("how").textContent=!ok?"This works for adults aged 18 or older.":`Estimated daily need is about ${Math.round(m)} kilocalories (Mifflin–St Jeor equation, light activity). `+(healthy?"Your target is about 825 below that (roughly 0.75 kilograms a week), with a minimum limit for safety.":"Your weight is already low, so no reduction is applied.");
+$("log").textContent=L.length?"":"Nothing logged yet. Tap a food above.";
+L.forEach(([n,c],i)=>{const li=document.createElement("li"),s=document.createElement("span"),b=document.createElement("button");s.textContent=n+", "+c;b.textContent="Remove";b.onclick=()=>{L.splice(i,1);save();draw()};li.append(s,b);$("log").append(li)})}
+draw();
+</script></body></html>
